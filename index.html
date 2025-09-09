@@ -1,0 +1,1954 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>eBay Sales Analysis Tool</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.3.0/papaparse.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        th small {
+            font-weight: 400;
+            color: #888;
+            font-size: 11px;
+            display: block;
+            margin-top: 4px;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            line-height: 1.6;
+            color: #333;
+            background: #f5f7fa;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            border-radius: 12px;
+            margin-bottom: 30px;
+            text-align: center;
+        }
+        
+        .upload-section {
+            background: white;
+            padding: 30px;
+            border-radius: 12px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        
+        .upload-area {
+            border: 2px dashed #667eea;
+            border-radius: 8px;
+            padding: 40px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .upload-area:hover {
+            border-color: #764ba2;
+            background: #f8f9ff;
+        }
+        
+        #fileInput {
+            display: none;
+        }
+        
+        .controls {
+            background: white;
+            padding: 30px;
+            border-radius: 12px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        
+        .control-group {
+            margin-bottom: 20px;
+        }
+        
+        .control-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+        }
+        
+        .control-group input, .control-group select {
+            width: 100%;
+            max-width: 300px;
+            padding: 10px;
+            border: 2px solid #e1e5e9;
+            border-radius: 6px;
+            font-size: 14px;
+        }
+        
+        .btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 600;
+            margin-right: 10px;
+            margin-bottom: 10px;
+        }
+        
+        .btn:hover {
+            opacity: 0.9;
+        }
+        
+        .btn:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+        
+        .results {
+            background: white;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+        }
+        
+        .results-table {
+            overflow-x: auto;
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+        
+        th, td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid #e1e5e9;
+        }
+        
+        th {
+            background: #f8f9ff;
+            font-weight: 600;
+            color: #667eea;
+            cursor: pointer;
+            position: relative;
+            user-select: none;
+            transition: background-color 0.2s ease;
+        }
+        
+        th:hover {
+            background: #e8f0ff;
+        }
+        
+        th.sortable::after {
+            content: ' ↕';
+            opacity: 0.5;
+            margin-left: 5px;
+        }
+        
+        th.sort-asc::after {
+            content: ' ↑';
+            opacity: 1;
+            color: #667eea;
+        }
+        
+        th.sort-desc::after {
+            content: ' ↓';
+            opacity: 1;
+            color: #667eea;
+        }
+        
+        tr:hover {
+            background: #f8f9ff;
+        }
+        
+        .status {
+            padding: 15px;
+            border-radius: 6px;
+            margin-bottom: 20px;
+        }
+        
+        .status.success {
+            background: #e8f5e8;
+            color: #2e7d32;
+            border-left: 4px solid #4caf50;
+        }
+        
+        .status.error {
+            background: #ffebee;
+            color: #c62828;
+            border-left: 4px solid #f44336;
+        }
+        
+        .status.info {
+            background: #e3f2fd;
+            color: #1976d2;
+            border-left: 4px solid #2196f3;
+        }
+        
+        .hidden {
+            display: none;
+        }
+        
+        .debug-area {
+            background: #f8f9fa;
+            border: 1px solid #dee2e6;
+            border-radius: 6px;
+            padding: 15px;
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+            max-height: 300px;
+            overflow-y: auto;
+            white-space: pre-wrap;
+            margin-top: 15px;
+        }
+        
+        /* Ensure links in tables are clickable */
+        td a {
+            display: inline-block;
+            padding: 2px 4px;
+            position: relative;
+            z-index: 1;
+        }
+        
+        td a:hover {
+            color: #764ba2 !important;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📈 eBay Sales Analysis Tool</h1>
+            <p>Simple and reliable sales period comparison</p>
+        </div>
+
+        <div class="upload-section">
+            <h3>📋 How to Get Your eBay Sales Data</h3>
+            <div style="background: #f8f9ff; border-left: 4px solid #667eea; padding: 20px; margin-bottom: 20px; border-radius: 8px;">
+                <h4 style="margin-top: 0; color: #667eea;">Step-by-Step Instructions:</h4>
+                
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px; margin: 15px 0;">
+                    <div style="background: white; padding: 15px; border-radius: 8px; border: 2px solid #e1e5e9;">
+                        <div style="font-weight: bold; color: #667eea; margin-bottom: 8px;">1. 🖥️ Go to eBay Seller Hub</div>
+                        <div style="font-size: 14px; color: #666; margin-bottom: 10px;">Navigate to your eBay Seller Hub dashboard</div>
+                        <a href="https://www.ebay.com/sh/landing" target="_blank" 
+                           style="background: #0064d2; color: white; padding: 8px 16px; border-radius: 4px; text-decoration: none; font-size: 13px; display: inline-block;">
+                           → Open eBay Seller Hub
+                        </a>
+                    </div>
+                    
+                    <div style="background: white; padding: 15px; border-radius: 8px; border: 2px solid #e1e5e9;">
+                        <div style="font-weight: bold; color: #667eea; margin-bottom: 8px;">2. 📦 Go to Orders</div>
+                        <div style="font-size: 14px; color: #666;">Click on "Orders" then select "All Orders"</div>
+                    </div>
+                    
+                    <div style="background: white; padding: 15px; border-radius: 8px; border: 2px solid #e1e5e9;">
+                        <div style="font-weight: bold; color: #667eea; margin-bottom: 8px;">3. 📅 Select Period</div>
+                        <div style="font-size: 14px; color: #666;">Choose your time period (default is 90 days)</div>
+                    </div>
+                    
+                    <div style="background: white; padding: 15px; border-radius: 8px; border: 2px solid #e1e5e9;">
+                        <div style="font-weight: bold; color: #667eea; margin-bottom: 8px;">4. 💾 Download Report</div>
+                        <div style="font-size: 14px; color: #666;">Click "Download Report" - a pop up will appear on the bottom left, click download when done</div>
+                    </div>
+            </div>
+            
+            <h3>📁 Upload Your eBay CSV File</h3>
+            <div class="upload-area" onclick="document.getElementById('fileInput').click()">
+                <div>📁 Click to upload CSV file or drag and drop</div>
+                <div style="font-size: 12px; color: #666; margin-top: 5px;">Supported format: CSV files from eBay Sales Reports</div>
+                <input type="file" id="fileInput" accept=".csv" />
+            </div>
+            <div id="statusArea"></div>
+        </div>
+
+        <div id="resultsSection" class="results hidden">
+            <h3>Analysis Results</h3>
+            <div id="summaryInfo"></div>
+            
+            <!-- Results Count Bar -->
+            <div style="margin: 15px 0; padding: 12px 20px; background: #667eea; color: white; border-radius: 8px; display: flex; justify-content: space-between; align-items: center;">
+                <div style="font-size: 16px; font-weight: 600;">
+                    <span id="resultsCountText">Showing all items</span>
+                </div>
+                <div style="font-size: 14px;">
+                    <span id="filterStatusText"></span>
+                </div>
+            </div>
+
+            <!-- Combined Search & Filters Bar -->
+            <div id="filtersBar" style="margin: 20px 0; padding: 15px; background: #f0f8ff; border-radius: 8px; border-left: 4px solid #2196f3;">
+                <div style="display: flex; align-items: center; gap: 15px; flex-wrap: wrap;">
+                    <div style="display: flex; align-items: center; gap: 5px;">
+                        <label style="font-weight: 600; color: #2196f3; white-space: nowrap;">🎛️ Filters:</label>
+                    </div>
+                    
+                    <div style="display: flex; align-items: center; gap: 5px; flex: 1; min-width: 250px;">
+                        <label style="font-weight: 500; white-space: nowrap;">🔍 Search:</label>
+                        <input type="text" id="searchInput" placeholder="Item # or Custom Label..." 
+                               style="flex: 1; padding: 5px; border: 2px solid #e1e5e9; border-radius: 4px; font-size: 14px;">
+                    </div>
+                    
+                    <div style="display: flex; align-items: center; gap: 5px;">
+                        <label style="font-weight: 500; white-space: nowrap;">Total Units:</label>
+                        <select id="totalUnitsOperator" style="padding: 5px; border: 2px solid #e1e5e9; border-radius: 4px; font-size: 14px;">
+                            <option value=">=">≥</option>
+                            <option value="<=">≤</option>
+                        </select>
+                        <input type="number" id="totalUnitsValue" placeholder="e.g. 10" min="0" 
+                               style="width: 80px; padding: 5px; border: 2px solid #e1e5e9; border-radius: 4px; font-size: 14px;">
+                    </div>
+                    
+                    <div style="display: flex; align-items: center; gap: 5px;">
+                        <label style="font-weight: 500; white-space: nowrap;">Sales Velocity:</label>
+                        <select id="velocityOperator" style="padding: 5px; border: 2px solid #e1e5e9; border-radius: 4px; font-size: 14px;">
+                            <option value=">=">≥</option>
+                            <option value="<=">≤</option>
+                        </select>
+                        <input type="number" id="velocityValue" placeholder="e.g. 2" min="0" step="0.1"
+                               style="width: 70px; padding: 5px; border: 2px solid #e1e5e9; border-radius: 4px; font-size: 14px;">
+                        <span style="font-size: 14px; color: #666;">units/week</span>
+                    </div>
+                    
+                    <div style="display: flex; align-items: center; gap: 5px;">
+                        <label style="font-weight: 500; white-space: nowrap;">Revenue:</label>
+                        <select id="revenueOperator" style="padding: 5px; border: 2px solid #e1e5e9; border-radius: 4px; font-size: 14px;">
+                            <option value=">=">≥</option>
+                            <option value="<=">≤</option>
+                        </select>
+                        <span style="font-size: 14px;">$</span>
+                        <input type="number" id="revenueValue" placeholder="e.g. 100" min="0" step="0.01"
+                               style="width: 90px; padding: 5px; border: 2px solid #e1e5e9; border-radius: 4px; font-size: 14px;">
+                    </div>
+                    
+                    <div style="display: flex; align-items: center; gap: 5px;">
+                        <label style="font-weight: 500; white-space: nowrap;">Weeks Active:</label>
+                        <select id="weeksActiveOperator" style="padding: 5px; border: 2px solid #e1e5e9; border-radius: 4px; font-size: 14px;">
+                            <option value=">=">≥</option>
+                            <option value="<=">≤</option>
+                        </select>
+                        <input type="number" id="weeksActiveValue" placeholder="e.g. 4" min="1" 
+                               style="width: 70px; padding: 5px; border: 2px solid #e1e5e9; border-radius: 4px; font-size: 14px;">
+                        <span style="font-size: 14px; color: #666;">weeks</span>
+                    </div>
+                    
+                    <div id="wowFilterContainer" style="display: flex; align-items: center; gap: 5px;">
+                        <label style="font-weight: 500; white-space: nowrap;">Overall Trend:</label>
+                        <select id="wowOperator" style="padding: 5px; border: 2px solid #e1e5e9; border-radius: 4px; font-size: 14px;">
+                            <option value=">=">≥</option>
+                            <option value="<=">≤</option>
+                        </select>
+                        <input type="number" id="wowValue" placeholder="e.g. -20" step="0.1"
+                               style="width: 80px; padding: 5px; border: 2px solid #e1e5e9; border-radius: 4px; font-size: 14px;">
+                        <span style="font-size: 14px; color: #666;">%</span>
+                    </div>
+                    
+                    <div style="display: flex; align-items: center; gap: 5px;">
+                        <label style="font-weight: 500; white-space: nowrap;">🎯 Pattern:</label>
+                        <select id="patternFilter" style="padding: 5px; border: 2px solid #e1e5e9; border-radius: 4px; font-size: 14px;">
+                            <option value="">All Patterns</option>
+                            <option value="growing">🚀 Growing</option>
+                            <option value="steady">⭐ Steady</option>
+                            <option value="declining">📉 Declining</option>
+                            <option value="volatile">🎢 Volatile</option>
+                            <option value="dead">💀 Dead</option>
+                        </select>
+                    </div>
+                    
+                    <div style="display: flex; gap: 5px;">
+                        <button class="btn" style="font-size: 12px; padding: 6px 12px;" onclick="SearchFilter.clearAllFilters()">Clear All</button>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="results-table">
+                <table id="resultsTable">
+                    <thead>
+                        <tr id="tableHeader">
+                            <!-- Headers will be dynamically generated based on analysis type -->
+                        </tr>
+                    </thead>
+                    <tbody id="resultsBody"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <div id="debugSection" class="results hidden">
+            <h3>Debug Information</h3>
+            <div class="debug-area" id="debugArea"></div>
+        </div>
+    </div>
+
+    <script>
+        // ===== DATA STORE MODULE =====
+        const DataStore = {
+            allData: [],
+            allResultsData: [],
+            trendResultsData: [],
+            currentPeriods: [],
+            currentTrendType: 'weekly',
+            currentAnalysisType: '',
+            currentSort: { column: -1, direction: 'asc' },
+            filteredDisplayData: []
+        };
+
+        // ===== UTILITY MODULE =====
+        const Utils = {
+            formatDate: function(date) {
+                return date.toLocaleDateString('en-US', {
+                    year: 'numeric',
+                    month: 'short',
+                    day: 'numeric'
+                });
+            },
+
+            truncateText: function(text, maxLength) {
+                if (!text || text.length <= maxLength) return text || '';
+                return text.substring(0, maxLength) + '...';
+            },
+
+            showStatus: function(message, type) {
+                const statusArea = document.getElementById('statusArea');
+                statusArea.innerHTML = `<div class="status ${type}">${message}</div>`;
+            }
+        };
+
+        // ===== DATA PARSER MODULE =====
+        const DataParser = {
+            parseCSV: function(csvContent) {
+                try {
+                    // Handle empty first row issue
+                    const lines = csvContent.split('\n');
+                    if (lines[0].trim() === '' || lines[0].split(',').every(cell => cell.trim() === '')) {
+                        csvContent = lines.slice(1).join('\n');
+                    }
+                    
+                    Papa.parse(csvContent, {
+                        header: true,
+                        skipEmptyLines: true,
+                        complete: function(results) {
+                            DataParser.processData(results.data);
+                        },
+                        error: function(error) {
+                            Utils.showStatus('Error parsing CSV: ' + error.message, 'error');
+                        }
+                    });
+                } catch (error) {
+                    Utils.showStatus('Error processing file: ' + error.message, 'error');
+                }
+            },
+
+            processData: function(rawData) {
+                DataStore.allData = [];
+                let skippedRows = 0;
+                let invalidDates = 0;
+                
+                for (let i = 0; i < rawData.length; i++) {
+                    const row = rawData[i];
+                    
+                    // Skip rows without essential data
+                    if (!row['Item Number'] || !row['Sale Date'] || !row['Quantity']) {
+                        skippedRows++;
+                        continue;
+                    }
+                    
+                    // Parse date
+                    const saleDate = DataParser.parseDate(row['Sale Date']);
+                    if (!saleDate) {
+                        invalidDates++;
+                        continue;
+                    }
+                    
+                    // Parse quantity and price
+                    const quantity = parseInt(row['Quantity']) || 0;
+                    if (quantity <= 0) continue;
+                    
+                    const price = parseFloat((row['Sold For'] || '0').toString().replace(/[$,]/g, '')) || 0;
+                    
+                    DataStore.allData.push({
+                        itemNumber: row['Item Number'],
+                        customLabel: row['Custom Label'] || '',
+                        itemTitle: row['Item Title'] || '',
+                        saleDate: saleDate,
+                        quantity: quantity,
+                        price: price,
+                        revenue: quantity * price
+                    });
+                }
+                
+                Utils.showStatus(`Successfully loaded ${DataStore.allData.length} valid sales records`, 'success');
+                
+                // Show date range
+                const dates = DataStore.allData.map(r => r.saleDate).sort((a, b) => a - b);
+                const startDate = Utils.formatDate(dates[0]);
+                const endDate = Utils.formatDate(dates[dates.length - 1]);
+                
+                // Calculate days span
+                const daySpan = Math.ceil((dates[dates.length - 1] - dates[0]) / (1000 * 60 * 60 * 24));
+                
+                Utils.showStatus(`Data range: ${startDate} to ${endDate} (${DataStore.allData.length} records, ${daySpan} days)`, 'info');
+                
+                // Automatically run analysis after data is loaded
+                setTimeout(() => {
+                    TrendAnalysis.run();
+                }, 100);
+            },
+
+            parseDate: function(dateStr) {
+                if (!dateStr) return null;
+                
+                try {
+                    // Handle "Jun-30-25" format
+                    const parts = dateStr.split('-');
+                    if (parts.length === 3) {
+                        const months = {
+                            'Jan': 0, 'Feb': 1, 'Mar': 2, 'Apr': 3, 'May': 4, 'Jun': 5,
+                            'Jul': 6, 'Aug': 7, 'Sep': 8, 'Oct': 9, 'Nov': 10, 'Dec': 11
+                        };
+                        const month = months[parts[0]];
+                        const day = parseInt(parts[1]);
+                        const year = 2000 + parseInt(parts[2]);
+                        
+                        if (month !== undefined && day && year) {
+                            const parsedDate = new Date(year, month, day);
+                            return parsedDate;
+                        }
+                    }
+                    
+                    // Try standard date parsing
+                    const parsedDate = new Date(dateStr);
+                    if (!isNaN(parsedDate.getTime())) {
+                        return parsedDate;
+                    }
+                    
+                    return null;
+                } catch (error) {
+                    return null;
+                }
+            }
+        };
+
+        // ===== TREND ANALYSIS MODULE =====
+        const TrendAnalysis = {
+            run: function() {
+                if (DataStore.allData.length === 0) {
+                    Utils.showStatus('Please upload a CSV file first', 'error');
+                    return;
+                }
+                
+                // Always use auto analysis type
+                DataStore.currentAnalysisType = 'auto';
+                
+                // Use default values
+                const trendType = 'weekly';
+                const trendFilter = 'all';
+                const minPeriods = 1;  // Changed from 2 to 1 to show all items
+                
+                DataStore.currentTrendType = trendType;
+                
+                Utils.showStatus('Analyzing trends...', 'info');
+                
+                try {
+                    // Always use weekly analysis (7 days)
+                    const periodDays = 7;
+                    
+                    // Get date range and create periods
+                    const allDates = DataStore.allData.map(r => r.saleDate).sort((a, b) => a - b);
+                    const startDate = allDates[0];
+                    const endDate = allDates[allDates.length - 1];
+                    
+                    // Create weekly periods aligned to calendar weeks
+                    const periods = PeriodManager.createPeriods(startDate, endDate);
+                    DataStore.currentPeriods = periods;
+                    
+                    // Group sales by item and period
+                    const itemPeriodData = TrendAnalysis.groupByItemAndPeriod(periods);
+                    
+                    // Calculate trends for each item
+                    const trendResults = TrendAnalysis.calculateTrends(itemPeriodData, periods, minPeriods, trendFilter);
+                    
+                    // Sort by average weekly change (biggest declines first, then biggest growth)
+                    trendResults.sort((a, b) => a.avgWeeklyChange - b.avgWeeklyChange);
+                    
+                    ResultsDisplay.displayTrendResults(trendResults, periods.length, periods);
+                    
+                    // Store results for detail functions
+                    DataStore.trendResultsData = trendResults;
+                    
+                } catch (error) {
+                    Utils.showStatus('Error during trend analysis: ' + error.message, 'error');
+                    console.error('Trend analysis error:', error);
+                }
+            },
+
+            groupByItemAndPeriod: function(periods) {
+                const itemPeriodData = {};
+                
+                DataStore.allData.forEach(record => {
+                    const key = `${record.itemNumber}|${record.customLabel}`;
+                    
+                    if (!itemPeriodData[key]) {
+                        itemPeriodData[key] = {
+                            itemNumber: record.itemNumber,
+                            customLabel: record.customLabel,
+                            itemTitle: record.itemTitle,
+                            periods: {},
+                            firstPeriodIndex: null,
+                            lastPeriodIndex: null
+                        };
+                    }
+                    
+                    // Find which period this sale belongs to
+                    const period = periods.find(p => 
+                        record.saleDate >= p.dataStart && record.saleDate <= p.dataEnd
+                    );
+                    
+                    if (period) {
+                        if (!itemPeriodData[key].periods[period.index]) {
+                            itemPeriodData[key].periods[period.index] = {
+                                sales: 0,
+                                revenue: 0
+                            };
+                        }
+                        itemPeriodData[key].periods[period.index].sales += record.quantity;
+                        itemPeriodData[key].periods[period.index].revenue += record.revenue;
+                        
+                        // Track first and last period with sales
+                        if (itemPeriodData[key].firstPeriodIndex === null || period.index < itemPeriodData[key].firstPeriodIndex) {
+                            itemPeriodData[key].firstPeriodIndex = period.index;
+                        }
+                        if (itemPeriodData[key].lastPeriodIndex === null || period.index > itemPeriodData[key].lastPeriodIndex) {
+                            itemPeriodData[key].lastPeriodIndex = period.index;
+                        }
+                    }
+                });
+                
+                // Fill in missing periods with zeros for each item's active range
+                Object.values(itemPeriodData).forEach(item => {
+                    if (item.firstPeriodIndex !== null && item.lastPeriodIndex !== null) {
+                        for (let i = item.firstPeriodIndex; i <= item.lastPeriodIndex; i++) {
+                            if (!item.periods[i]) {
+                                item.periods[i] = {
+                                    sales: 0,
+                                    revenue: 0
+                                };
+                            }
+                        }
+                    }
+                });
+                
+                return itemPeriodData;
+            },
+
+            calculateTrends: function(itemPeriodData, periods, minPeriods, trendFilter) {
+                const trendResults = [];
+                
+                Object.values(itemPeriodData).forEach(item => {
+                    const periodIndices = Object.keys(item.periods).map(i => parseInt(i)).sort((a, b) => a - b);
+                    
+                    if (periodIndices.length < minPeriods) return;
+                    
+                    // Get sales data for each period in order
+                    const salesByPeriod = periodIndices.map(i => ({
+                        periodIndex: i,
+                        sales: item.periods[i].sales,
+                        revenue: item.periods[i].revenue,
+                        periodInfo: periods[i]
+                    }));
+                    
+                    // Calculate week-over-week changes (keep for display)
+                    const weekOverWeekChanges = [];
+                    for (let i = 1; i < salesByPeriod.length; i++) {
+                        const currentSales = salesByPeriod[i].sales;
+                        const previousSales = salesByPeriod[i - 1].sales;
+                        
+                        if (previousSales > 0) {
+                            const change = currentSales - previousSales;
+                            const changePercent = (change / previousSales) * 100;
+                            weekOverWeekChanges.push({
+                                from: salesByPeriod[i - 1],
+                                to: salesByPeriod[i],
+                                change: change,
+                                changePercent: changePercent
+                            });
+                        }
+                    }
+                    
+                    // Create week-by-week display
+                    let weekByWeekDisplay = TrendAnalysis.createWeekByWeekDisplay(salesByPeriod, weekOverWeekChanges, null);
+                    
+                    // Calculate totals
+                    const totalSales = salesByPeriod.reduce((sum, period) => sum + period.sales, 0);
+                    const totalRevenue = salesByPeriod.reduce((sum, period) => sum + period.revenue, 0);
+                    
+                    // Calculate Sales Velocity (units per period)
+                    const salesVelocity = totalSales / salesByPeriod.length;
+                    
+                    // Calculate Comprehensive Trend Analysis - ALL week-over-week changes
+                    let overallTrendRate = 0;
+                    let trendConsistency = 0;
+                    let allWeeklyChanges = [];
+                    
+                    if (salesByPeriod.length >= 2) {
+                        // Calculate EVERY week-over-week change
+                        for (let i = 1; i < salesByPeriod.length; i++) {
+                            const currentWeek = salesByPeriod[i].sales;
+                            const previousWeek = salesByPeriod[i - 1].sales;
+                            
+                            if (previousWeek > 0) {
+                                const change = ((currentWeek - previousWeek) / previousWeek) * 100;
+                                allWeeklyChanges.push(change);
+                            } else if (currentWeek > 0) {
+                                // New sales where there were none - treat as 100% increase
+                                allWeeklyChanges.push(100);
+                            } else {
+                                // Both weeks are 0 - no change
+                                allWeeklyChanges.push(0);
+                            }
+                        }
+                        
+                        if (allWeeklyChanges.length > 0) {
+                            // Calculate average of ALL week-over-week changes
+                            overallTrendRate = allWeeklyChanges.reduce((sum, change) => sum + change, 0) / allWeeklyChanges.length;
+                            
+                            // Calculate trend consistency (how often changes go in same direction)
+                            const positiveChanges = allWeeklyChanges.filter(change => change > 0).length;
+                            const negativeChanges = allWeeklyChanges.filter(change => change < 0).length;
+                            const neutralChanges = allWeeklyChanges.filter(change => change === 0).length;
+                            
+                            // Consistency = how directionally consistent the changes are
+                            const totalChanges = allWeeklyChanges.length;
+                            const majorityDirection = Math.max(positiveChanges, negativeChanges, neutralChanges);
+                            trendConsistency = majorityDirection / totalChanges;
+                        }
+                    }
+                    
+                    // Analyze sales pattern for intuitive status
+                    const patternAnalysis = TrendAnalysis.analyzeSalesPattern(salesByPeriod, weekOverWeekChanges);
+                    
+                    // Calculate average weekly change for sorting
+                    let avgWeeklyChange = 0;
+                    let validChanges = 0;
+                    
+                    if (weekOverWeekChanges.length > 0) {
+                        const totalChangePercent = weekOverWeekChanges.reduce((sum, change) => sum + change.changePercent, 0);
+                        validChanges = weekOverWeekChanges.length;
+                        avgWeeklyChange = totalChangePercent / validChanges;
+                    }
+                    
+                    trendResults.push({
+                        ...item,
+                        salesByPeriod: salesByPeriod,
+                        weekByWeekDisplay: weekByWeekDisplay,
+                        weekOverWeekChanges: weekOverWeekChanges,
+                        totalSales: totalSales,
+                        totalRevenue: totalRevenue,
+                        salesVelocity: salesVelocity,
+                        recentWoW: overallTrendRate,
+                        trendConsistency: trendConsistency,
+                        weekOverWeekAnalysis: allWeeklyChanges,
+                        overallTrend: patternAnalysis.status,
+                        trendColor: patternAnalysis.color,
+                        trendMessage: patternAnalysis.message,
+                        trendAction: patternAnalysis.action,
+                        avgWeeklyChange: avgWeeklyChange,
+                        periodsActive: periodIndices.length,
+                        validChanges: validChanges
+                    });
+                });
+                
+                return trendResults;
+            },
+            
+            analyzeSalesPattern: function(salesByPeriod, weekOverWeekChanges) {
+                // Get COMPLETE sales history in chronological order
+                const allWeeks = salesByPeriod.map(p => p.sales);
+                const totalWeeks = allWeeks.length;
+                
+                if (totalWeeks < 2) {
+                    return {
+                        status: "🆕 New Item",
+                        message: `Only ${totalWeeks} week of data`,
+                        action: "Need more sales history",
+                        color: "gray",
+                        category: "steady",
+                        confidence: "Low"
+                    };
+                }
+                
+                // Calculate ALL week-over-week changes in sequence
+                const allWoWChanges = [];
+                for (let i = 1; i < totalWeeks; i++) {
+                    const current = allWeeks[i];
+                    const previous = allWeeks[i - 1];
+                    
+                    if (previous > 0) {
+                        allWoWChanges.push(((current - previous) / previous) * 100);
+                    } else if (current > 0) {
+                        allWoWChanges.push(100); // New sales
+                    } else {
+                        allWoWChanges.push(0); // Both zero
+                    }
+                }
+                
+                // Analyze the sequence of changes
+                const avgWoWChange = allWoWChanges.reduce((sum, change) => sum + change, 0) / allWoWChanges.length;
+                const positiveChanges = allWoWChanges.filter(c => c > 5).length; // Meaningful growth
+                const negativeChanges = allWoWChanges.filter(c => c < -5).length; // Meaningful decline
+                const neutralChanges = allWoWChanges.filter(c => c >= -5 && c <= 5).length; // Stable
+                
+                // Calculate metrics
+                const totalSales = allWeeks.reduce((sum, s) => sum + s, 0);
+                const avgSales = totalSales / totalWeeks;
+                const maxSales = Math.max(...allWeeks);
+                const minSales = Math.min(...allWeeks);
+                const zeroWeeks = allWeeks.filter(s => s === 0).length;
+                const zeroPercentage = zeroWeeks / totalWeeks;
+                
+                // Calculate variability
+                const variance = allWeeks.reduce((sum, sales) => sum + Math.pow(sales - avgSales, 2), 0) / totalWeeks;
+                const stdDev = Math.sqrt(variance);
+                const coefficientOfVariation = avgSales > 0 ? stdDev / avgSales : 0;
+                
+                // Calculate trend consistency (what percentage of changes go in the dominant direction)
+                const dominantDirection = Math.max(positiveChanges, negativeChanges, neutralChanges);
+                const consistency = dominantDirection / allWoWChanges.length;
+                
+                // PATTERN CLASSIFICATION based on comprehensive week-over-week analysis
+                
+                // 1. DEAD - High percentage of zero sales
+                if (zeroPercentage > 0.3 || (allWeeks[totalWeeks - 1] === 0 && zeroPercentage > 0.15)) {
+                    return {
+                        status: "💀 Dead",
+                        message: `${Math.round(zeroPercentage * 100)}% weeks had zero sales`,
+                        action: "Consider discontinuing",
+                        color: "darkred",
+                        category: "dead",
+                        confidence: zeroPercentage > 0.5 ? "High" : "Medium"
+                    };
+                }
+                
+                // 2. GROWING - Predominantly positive week-over-week changes
+                const isGrowing = (
+                    avgWoWChange > 5 && positiveChanges > negativeChanges && consistency > 0.4
+                ) || (
+                    avgWoWChange > 10 && positiveChanges >= negativeChanges
+                );
+                
+                if (isGrowing) {
+                    const confidenceLevel = consistency > 0.6 ? "High" : "Medium";
+                    const growthPattern = avgWoWChange > 20 ? "accelerating" : 
+                                        avgWoWChange > 10 ? "strong growth" : "steady growth";
+                    
+                    return {
+                        status: "🚀 Growing",
+                        message: `${Math.round(avgWoWChange)}% avg weekly growth (${positiveChanges}↑ ${negativeChanges}↓ ${neutralChanges}→)`,
+                        action: "Stock up - consistent growth pattern",
+                        color: "darkgreen",
+                        category: "growing",
+                        confidence: confidenceLevel
+                    };
+                }
+                
+                // 3. DECLINING - Predominantly negative week-over-week changes
+                const isDeclining = (
+                    avgWoWChange < -5 && negativeChanges > positiveChanges && consistency > 0.4
+                ) || (
+                    avgWoWChange < -10 && negativeChanges >= positiveChanges
+                );
+                
+                if (isDeclining) {
+                    const confidenceLevel = consistency > 0.6 ? "High" : "Medium";
+                    const declinePattern = avgWoWChange < -20 ? "steep decline" : 
+                                          avgWoWChange < -10 ? "significant decline" : "gradual decline";
+                    
+                    return {
+                        status: "📉 Declining",
+                        message: `${Math.round(Math.abs(avgWoWChange))}% avg weekly decline (${positiveChanges}↑ ${negativeChanges}↓ ${neutralChanges}→)`,
+                        action: "Urgent attention needed",
+                        color: "red",
+                        category: "declining",
+                        confidence: confidenceLevel
+                    };
+                }
+                
+                // 4. VOLATILE - High variability with mixed week-over-week changes
+                const isVolatile = coefficientOfVariation > 0.6 || 
+                                 (positiveChanges > 0 && negativeChanges > 0 && 
+                                  Math.abs(positiveChanges - negativeChanges) <= 1 && 
+                                  avgSales > 1);
+                
+                if (isVolatile) {
+                    const volatilityLevel = coefficientOfVariation > 1.0 ? "Extremely" : 
+                                           coefficientOfVariation > 0.8 ? "Highly" : "Moderately";
+                    
+                    return {
+                        status: "🎢 Volatile",
+                        message: `${volatilityLevel.toLowerCase()} unpredictable (${positiveChanges}↑ ${negativeChanges}↓ ${neutralChanges}→)`,
+                        action: "Monitor closely - inconsistent pattern",
+                        color: "purple",
+                        category: "volatile",
+                        confidence: coefficientOfVariation > 0.8 ? "High" : "Medium"
+                    };
+                }
+                
+                // 5. STEADY - Consistent, stable performance
+                const steadyQuality = consistency > 0.7 ? "Highly consistent" :
+                                     consistency > 0.5 ? "Fairly consistent" : "Stable";
+                
+                const confidenceLevel = consistency > 0.6 ? "High" : "Medium";
+                
+                return {
+                    status: "⭐ Steady",
+                    message: `${steadyQuality.toLowerCase()} ~${Math.round(avgSales)}/week (${positiveChanges}↑ ${negativeChanges}↓ ${neutralChanges}→)`,
+                    action: "Maintain current approach",
+                    color: "blue",
+                    category: "steady",
+                    confidence: confidenceLevel
+                };
+            },
+
+            createWeekByWeekDisplay: function(salesByPeriod, weekOverWeekChanges, selectedPeriods) {
+                // Filter to only show selected periods if provided
+                let filteredSalesByPeriod = salesByPeriod;
+                if (selectedPeriods) {
+                    const selectedIndices = selectedPeriods.map(p => p.index);
+                    filteredSalesByPeriod = salesByPeriod.filter(period => 
+                        selectedIndices.includes(period.periodIndex)
+                    );
+                }
+                
+                if (filteredSalesByPeriod.length === 0) {
+                    return 'No data for selected periods';
+                }
+                
+                if (filteredSalesByPeriod.length === 1) {
+                    const period = filteredSalesByPeriod[0];
+                    const periodInfo = period.periodInfo || {};
+                    
+                    // Check if week is incomplete and build tooltip
+                    const isIncomplete = periodInfo.isComplete === false;
+                    let weekLabel = '';
+                    
+                    if (periodInfo.start && periodInfo.end) {
+                        weekLabel = `Week ${period.periodIndex + 1}: ${Utils.formatDate(periodInfo.start)} - ${Utils.formatDate(periodInfo.end)}`;
+                        if (isIncomplete) {
+                            // Calculate missing days
+                            const weekStart = periodInfo.start;
+                            const weekEnd = periodInfo.end;
+                            const dataStart = periodInfo.dataStart;
+                            const dataEnd = periodInfo.dataEnd;
+                            
+                            let missingInfo = '';
+                            if (dataStart > weekStart) {
+                                const missingDays = Math.ceil((dataStart - weekStart) / (1000 * 60 * 60 * 24));
+                                missingInfo = `Missing first ${missingDays} day${missingDays > 1 ? 's' : ''}`;
+                            }
+                            if (dataEnd < weekEnd) {
+                                const missingDays = Math.ceil((weekEnd - dataEnd) / (1000 * 60 * 60 * 24));
+                                if (missingInfo) missingInfo += ' and ';
+                                missingInfo += `Missing last ${missingDays} day${missingDays > 1 ? 's' : ''}`;
+                            }
+                            weekLabel += ` (⚠️ Incomplete - ${missingInfo})`;
+                        }
+                    } else {
+                        weekLabel = `Week ${period.periodIndex + 1}`;
+                    }
+                    
+                    // Style for incomplete weeks
+                    const incompleteStyle = isIncomplete ? ' style="color: #ff8c00;"' : '';
+                    const incompleteMark = isIncomplete ? '*' : '';
+                    
+                    return `<span title="${weekLabel}"${incompleteStyle}>${period.sales}${incompleteMark}</span> (only period)`;
+                } else {
+                    return filteredSalesByPeriod.map((period, index) => {
+                        const periodInfo = period.periodInfo || {};
+                        
+                        // Check if week is incomplete and build enhanced tooltip
+                        const isIncomplete = periodInfo.isComplete === false;
+                        let weekLabel = '';
+                        
+                        if (periodInfo.start && periodInfo.end) {
+                            weekLabel = `Week ${period.periodIndex + 1}: ${Utils.formatDate(periodInfo.start)} - ${Utils.formatDate(periodInfo.end)}`;
+                            if (isIncomplete) {
+                                // Calculate missing days
+                                const weekStart = periodInfo.start;
+                                const weekEnd = periodInfo.end;
+                                const dataStart = periodInfo.dataStart;
+                                const dataEnd = periodInfo.dataEnd;
+                                
+                                let missingInfo = '';
+                                if (dataStart > weekStart) {
+                                    const missingDays = Math.ceil((dataStart - weekStart) / (1000 * 60 * 60 * 24));
+                                    missingInfo = `Missing first ${missingDays} day${missingDays > 1 ? 's' : ''}`;
+                                }
+                                if (dataEnd < weekEnd) {
+                                    const missingDays = Math.ceil((weekEnd - dataEnd) / (1000 * 60 * 60 * 24));
+                                    if (missingInfo) missingInfo += ' and ';
+                                    missingInfo += `Missing last ${missingDays} day${missingDays > 1 ? 's' : ''}`;
+                                }
+                                weekLabel += ` (⚠️ Incomplete - ${missingInfo})`;
+                            }
+                        } else {
+                            weekLabel = `Week ${period.periodIndex + 1}`;
+                        }
+                        
+                        // Style and marking for incomplete weeks
+                        const incompleteMark = isIncomplete ? '*' : '';
+                        
+                        if (index === 0) {
+                            // First week - no change calculation
+                            const incompleteStyle = isIncomplete ? ' style="color: #ff8c00;"' : '';
+                            return `<span title="${weekLabel}"${incompleteStyle}>${period.sales}${incompleteMark}</span>`;
+                        } else {
+                            // Calculate change from previous period in our filtered list
+                            const prevPeriod = filteredSalesByPeriod[index - 1];
+                            const currentSales = period.sales;
+                            const previousSales = prevPeriod.sales;
+                            const change = currentSales - previousSales;
+                            
+                            // Determine base color for the change
+                            let baseColor = '#666'; // neutral
+                            if (change > 0) {
+                                baseColor = 'green';
+                            } else if (change < 0) {
+                                baseColor = 'red';
+                            }
+                            
+                            // Override with orange if incomplete
+                            const finalColor = isIncomplete ? '#ff8c00' : baseColor;
+                            const fontWeight = (change !== 0) ? 'bold' : 'normal';
+                            
+                            if (change > 0) {
+                                return `<span title="${weekLabel}" style="color: ${finalColor}; font-weight: ${fontWeight};">${period.sales}${incompleteMark} (+${change})</span>`;
+                            } else if (change < 0) {
+                                return `<span title="${weekLabel}" style="color: ${finalColor}; font-weight: ${fontWeight};">${period.sales}${incompleteMark} (${change})</span>`;
+                            } else {
+                                // No change - neutral color unless incomplete
+                                return `<span title="${weekLabel}" style="color: ${finalColor};">${period.sales}${incompleteMark} (0)</span>`;
+                            }
+                        }
+                    }).join(' → ');
+                }
+            },
+
+            runWithCustomPeriods: function(selectedPeriods) {
+                if (DataStore.allData.length === 0) {
+                    Utils.showStatus('No data available for analysis', 'error');
+                    return;
+                }
+                
+                try {
+                    // Use default filter settings
+                    const trendFilter = 'all';
+                    const minPeriods = 1;  // Changed from 2 to 1
+                    
+                    // Group sales by item and period (only selected periods)
+                    const itemPeriodData = {};
+                    
+                    DataStore.allData.forEach(record => {
+                        const key = `${record.itemNumber}|${record.customLabel}`;
+                        
+                        if (!itemPeriodData[key]) {
+                            itemPeriodData[key] = {
+                                itemNumber: record.itemNumber,
+                                customLabel: record.customLabel,
+                                itemTitle: record.itemTitle,
+                                periods: {}
+                            };
+                        }
+                        
+                        // Find which selected period this sale belongs to
+                        const period = selectedPeriods.find(p => 
+                            record.saleDate >= p.dataStart && record.saleDate <= p.dataEnd
+                        );
+                        
+                        if (period) {
+                            // Find the original index of this period
+                            const originalIndex = DataStore.currentPeriods.findIndex(cp => 
+                                cp.start.getTime() === period.start.getTime()
+                            );
+                            
+                            if (originalIndex !== -1) {
+                                if (!itemPeriodData[key].periods[originalIndex]) {
+                                    itemPeriodData[key].periods[originalIndex] = {
+                                        sales: 0,
+                                        revenue: 0
+                                    };
+                                }
+                                itemPeriodData[key].periods[originalIndex].sales += record.quantity;
+                                itemPeriodData[key].periods[originalIndex].revenue += record.revenue;
+                            }
+                        }
+                    });
+                    
+                    // Calculate trends for each item
+                    const trendResults = TrendAnalysis.calculateTrends(itemPeriodData, DataStore.currentPeriods, minPeriods, trendFilter);
+                    
+                    // Sort by average weekly change (biggest declines first, then biggest growth)
+                    trendResults.sort((a, b) => a.avgWeeklyChange - b.avgWeeklyChange);
+                    
+                    // Display results with updated period info
+                    ResultsDisplay.displayTrendResults(trendResults, selectedPeriods.length, DataStore.currentPeriods);
+                    
+                    // Store updated results
+                    DataStore.trendResultsData = trendResults;
+                    
+                    const timestamp = new Date().toLocaleTimeString();
+                    Utils.showStatus(`Analysis updated with ${selectedPeriods.length} selected periods at ${timestamp}`, 'success');
+                    
+                    // Update the results count
+                    const resultsCountText = document.getElementById('resultsCountText');
+                    if (resultsCountText) {
+                        resultsCountText.textContent = `Showing all ${trendResults.length} items`;
+                    }
+                    
+                } catch (error) {
+                    Utils.showStatus('Error during custom analysis: ' + error.message, 'error');
+                }
+            }
+        };
+
+        // ===== PERIOD MANAGER MODULE =====
+        const PeriodManager = {
+            createPeriods: function(startDate, endDate) {
+                const periods = [];
+                let periodIndex = 0;
+                
+                // For weekly analysis, align to calendar weeks (Sunday to Saturday)
+                let currentSunday = new Date(startDate);
+                currentSunday.setDate(currentSunday.getDate() - currentSunday.getDay());
+                
+                while (currentSunday <= endDate) {
+                    const weekStart = new Date(currentSunday);
+                    const weekEnd = new Date(currentSunday);
+                    weekEnd.setDate(weekEnd.getDate() + 6);
+                    
+                    const hasDataStart = weekStart >= startDate;
+                    const hasDataEnd = weekEnd <= endDate;
+                    const dataStart = hasDataStart ? weekStart : startDate;
+                    const dataEnd = hasDataEnd ? weekEnd : endDate;
+                    
+                    if (!(weekStart > endDate || weekEnd < startDate)) {
+                        let completeness = '';
+                        if (!hasDataStart) {
+                            const missingDays = Math.ceil((startDate - weekStart) / (1000 * 60 * 60 * 24));
+                            completeness = ` (Missing first ${missingDays} days)`;
+                        } else if (!hasDataEnd) {
+                            const missingDays = Math.ceil((weekEnd - endDate) / (1000 * 60 * 60 * 24));
+                            completeness = ` (Missing last ${missingDays} days)`;
+                        }
+                        
+                        periods.push({
+                            index: periodIndex,
+                            start: weekStart,
+                            end: weekEnd,
+                            dataStart: dataStart,
+                            dataEnd: dataEnd,
+                            isComplete: hasDataStart && hasDataEnd,
+                            selected: true,
+                            label: `Week ${periodIndex + 1} (${Utils.formatDate(weekStart)} - ${Utils.formatDate(weekEnd)})${completeness}`
+                        });
+                        
+                        periodIndex++;
+                    }
+                    
+                    currentSunday.setDate(currentSunday.getDate() + 7);
+                }
+                
+                return periods;
+            },
+
+            togglePeriodSelection: function(index) {
+                if (DataStore.currentPeriods[index]) {
+                    DataStore.currentPeriods[index].selected = !DataStore.currentPeriods[index].selected;
+                    PeriodManager.updatePeriodSelectionDisplay();
+                }
+            },
+
+            selectAllPeriods: function() {
+                DataStore.currentPeriods.forEach(period => {
+                    period.selected = true;
+                });
+                PeriodManager.updatePeriodSelectionDisplay();
+            },
+
+            deselectAllPeriods: function() {
+                DataStore.currentPeriods.forEach(period => {
+                    period.selected = false;
+                });
+                PeriodManager.updatePeriodSelectionDisplay();
+            },
+
+            selectRecentPeriods: function() {
+                DataStore.currentPeriods.forEach((period, index) => {
+                    period.selected = index >= Math.max(0, DataStore.currentPeriods.length - 4);
+                });
+                PeriodManager.updatePeriodSelectionDisplay();
+            },
+
+            selectCompletePeriods: function() {
+                DataStore.currentPeriods.forEach(period => {
+                    period.selected = period.isComplete;
+                });
+                PeriodManager.updatePeriodSelectionDisplay();
+            },
+
+            updatePeriodSelectionDisplay: function() {
+                DataStore.currentPeriods.forEach((period, index) => {
+                    const checkbox = document.querySelector(`#period-checkbox-${index}`);
+                    const card = document.querySelector(`#period-card-${index}`);
+                    
+                    if (checkbox) {
+                        checkbox.checked = period.selected !== false;
+                    }
+                    
+                    if (card) {
+                        const isSelected = period.selected !== false;
+                        const borderColor = isSelected ? (period.isComplete ? '#28a745' : '#ffc107') : '#dee2e6';
+                        const backgroundColor = isSelected ? 'white' : '#f8f9fa';
+                        const opacity = isSelected ? '1' : '0.6';
+                        
+                        card.style.background = backgroundColor;
+                        card.style.borderColor = borderColor;
+                        card.style.opacity = opacity;
+                    }
+                });
+                
+                const selectedCount = DataStore.currentPeriods.filter(p => p.selected !== false).length;
+                const counter = document.querySelector('#period-counter');
+                if (counter) {
+                    counter.textContent = `${selectedCount} of ${DataStore.currentPeriods.length} periods selected`;
+                }
+            },
+
+            rerunAnalysisWithSelection: function() {
+                const selectedPeriods = DataStore.currentPeriods.filter(period => period.selected);
+                
+                if (selectedPeriods.length < 2) {
+                    alert('Please select at least 2 periods for analysis.');
+                    return;
+                }
+                
+                Utils.showStatus('Reanalyzing with selected periods...', 'info');
+                TrendAnalysis.runWithCustomPeriods(selectedPeriods);
+            }
+        };
+
+        // ===== SEARCH & FILTER MODULE =====
+        const SearchFilter = {
+            performSearch: function() {
+                const searchInput = document.getElementById('searchInput');
+                const searchTerm = searchInput ? searchInput.value.trim() : '';
+                
+                const resultsCountText = document.getElementById('resultsCountText');
+                const filterStatusText = document.getElementById('filterStatusText');
+                
+                if (!DataStore.allResultsData || DataStore.allResultsData.length === 0) {
+                    return;
+                }
+                
+                let filteredResults = [...DataStore.allResultsData];
+                let hasFilters = false;
+                let filterDescriptions = [];
+                
+                // Apply text search
+                if (searchTerm) {
+                    hasFilters = true;
+                    filterDescriptions.push(`search: "${searchTerm}"`);
+                    const searchTermLower = searchTerm.toLowerCase();
+                    filteredResults = filteredResults.filter(item => {
+                        const itemNumber = (item.itemNumber || '').toString().toLowerCase();
+                        const customLabel = (item.customLabel || '').toString().toLowerCase();
+                        const itemTitle = (item.itemTitle || '').toString().toLowerCase();
+                        
+                        return itemNumber.includes(searchTermLower) || 
+                               customLabel.includes(searchTermLower) ||
+                               itemTitle.includes(searchTermLower);
+                    });
+                }
+                
+                // Apply numeric filters
+                const filterResults = SearchFilter.applyNumericFilters(filteredResults, filterDescriptions);
+                filteredResults = filterResults.results;
+                hasFilters = hasFilters || filterResults.hasFilters;
+                
+                ResultsDisplay.displayFilteredResults(filteredResults);
+                
+                // Update counts
+                if (resultsCountText) {
+                    if (hasFilters) {
+                        resultsCountText.textContent = `Showing ${filteredResults.length} of ${DataStore.allResultsData.length} items`;
+                    } else {
+                        resultsCountText.textContent = `Showing all ${DataStore.allResultsData.length} items`;
+                    }
+                }
+                
+                if (filterStatusText) {
+                    filterStatusText.textContent = filterDescriptions.length > 0 ? 
+                        `Filters: ${filterDescriptions.join(', ')}` : '';
+                }
+            },
+
+            applyNumericFilters: function(results, filterDescriptions = []) {
+                let hasFilters = false;
+                
+                // Total Units Filter
+                const totalUnitsOp = document.getElementById('totalUnitsOperator').value;
+                const totalUnitsVal = parseFloat(document.getElementById('totalUnitsValue').value);
+                if (!isNaN(totalUnitsVal)) {
+                    hasFilters = true;
+                    filterDescriptions.push(`units ${totalUnitsOp} ${totalUnitsVal}`);
+                    results = results.filter(item => {
+                        const value = DataStore.currentAnalysisType === 'auto' ? item.totalSales : 
+                                    (item.recentSales + item.previousSales);
+                        return totalUnitsOp === '>=' ? value >= totalUnitsVal : value <= totalUnitsVal;
+                    });
+                }
+                
+                // Sales Velocity Filter
+                const velocityOp = document.getElementById('velocityOperator').value;
+                const velocityVal = parseFloat(document.getElementById('velocityValue').value);
+                if (!isNaN(velocityVal)) {
+                    hasFilters = true;
+                    filterDescriptions.push(`velocity ${velocityOp} ${velocityVal}/week`);
+                    results = results.filter(item => {
+                        const value = item.salesVelocity || 0;
+                        return velocityOp === '>=' ? value >= velocityVal : value <= velocityVal;
+                    });
+                }
+                
+                // Revenue Filter
+                const revenueOp = document.getElementById('revenueOperator').value;
+                const revenueVal = parseFloat(document.getElementById('revenueValue').value);
+                if (!isNaN(revenueVal)) {
+                    hasFilters = true;
+                    filterDescriptions.push(`revenue ${revenueOp} ${revenueVal}`);
+                    results = results.filter(item => {
+                        const value = DataStore.currentAnalysisType === 'auto' ? item.totalRevenue : 
+                                    (item.recentRevenue + item.previousRevenue);
+                        return revenueOp === '>=' ? value >= revenueVal : value <= revenueVal;
+                    });
+                }
+                
+                // Weeks Active Filter
+                const weeksActiveOp = document.getElementById('weeksActiveOperator').value;
+                const weeksActiveVal = parseFloat(document.getElementById('weeksActiveValue').value);
+                if (!isNaN(weeksActiveVal)) {
+                    hasFilters = true;
+                    filterDescriptions.push(`weeks active ${weeksActiveOp} ${weeksActiveVal}`);
+                    results = results.filter(item => {
+                        const value = DataStore.currentAnalysisType === 'auto' ? item.periodsActive : 
+                                    (item.periodsActive || 0);
+                        return weeksActiveOp === '>=' ? value >= weeksActiveVal : value <= weeksActiveVal;
+                    });
+                }
+                
+                // WoW Filter (auto analysis only)
+                if (DataStore.currentAnalysisType === 'auto') {
+                    const trendOp = document.getElementById('wowOperator').value;
+                    const trendVal = parseFloat(document.getElementById('wowValue').value);
+                    if (!isNaN(trendVal)) {
+                        hasFilters = true;
+                        filterDescriptions.push(`trend ${trendOp} ${trendVal}%`);
+                        results = results.filter(item => {
+                            const value = item.recentWoW || 0;
+                            return trendOp === '>=' ? value >= trendVal : value <= trendVal;
+                        });
+                    }
+                }
+                
+                // Pattern Filter
+                const patternFilter = document.getElementById('patternFilter').value;
+                if (patternFilter) {
+                    hasFilters = true;
+                    const patternLabels = {
+                        'growing': '🚀 Growing',
+                        'steady': '⭐ Steady',
+                        'declining': '📉 Declining',
+                        'volatile': '🎢 Volatile',
+                        'dead': '💀 Dead'
+                    };
+                    filterDescriptions.push(`pattern: ${patternLabels[patternFilter] || patternFilter}`);
+                    results = results.filter(item => {
+                        const trend = item.overallTrend || '';
+                        const category = item.category || '';
+                        switch(patternFilter) {
+                            case 'growing': 
+                                return trend.includes('Growing');
+                            case 'steady':
+                                return trend.includes('Steady') || trend.includes('New');
+                            case 'declining': 
+                                return trend.includes('Declining');
+                            case 'volatile': 
+                                return trend.includes('Volatile');
+                            case 'dead':
+                                return trend.includes('Dead');
+                            default: 
+                                return true;
+                        }
+                    });
+                }
+                
+                return { results, hasFilters };
+            },
+
+            clearSearch: function() {
+                const searchInput = document.getElementById('searchInput');
+                if (searchInput) {
+                    searchInput.value = '';
+                }
+                
+                if (DataStore.allResultsData && DataStore.allResultsData.length > 0) {
+                    SearchFilter.performSearch();
+                }
+            },
+
+            clearAllFilters: function() {
+                // Clear search
+                document.getElementById('searchInput').value = '';
+                
+                // Clear numeric filters
+                document.getElementById('totalUnitsValue').value = '';
+                document.getElementById('velocityValue').value = '';
+                document.getElementById('revenueValue').value = '';
+                document.getElementById('weeksActiveValue').value = '';
+                document.getElementById('wowValue').value = '';
+                
+                // Clear pattern filter
+                document.getElementById('patternFilter').value = '';
+                
+                // Reset operators to default
+                document.getElementById('totalUnitsOperator').value = '>=';
+                document.getElementById('velocityOperator').value = '>=';
+                document.getElementById('revenueOperator').value = '>=';
+                document.getElementById('weeksActiveOperator').value = '>=';
+                document.getElementById('wowOperator').value = '>=';
+                
+                SearchFilter.performSearch();
+            },
+
+            setupEventListeners: function() {
+                const searchInput = document.getElementById('searchInput');
+                if (searchInput) {
+                    searchInput.removeEventListener('input', SearchFilter.handleSearchInput);
+                    searchInput.removeEventListener('keyup', SearchFilter.handleSearchKeyup);
+                    
+                    searchInput.addEventListener('input', SearchFilter.handleSearchInput);
+                    searchInput.addEventListener('keyup', SearchFilter.handleSearchKeyup);
+                }
+                
+                // Setup filter event listeners
+                const filterInputs = ['totalUnitsValue', 'velocityValue', 'revenueValue', 'weeksActiveValue', 'wowValue'];
+                const filterOperators = ['totalUnitsOperator', 'velocityOperator', 'revenueOperator', 'weeksActiveOperator', 'wowOperator'];
+                const filterSelects = ['patternFilter'];
+                
+                filterInputs.forEach(id => {
+                    const element = document.getElementById(id);
+                    if (element) {
+                        element.removeEventListener('input', SearchFilter.handleFilterInput);
+                        element.addEventListener('input', SearchFilter.handleFilterInput);
+                    }
+                });
+                
+                filterOperators.forEach(id => {
+                    const element = document.getElementById(id);
+                    if (element) {
+                        element.removeEventListener('change', SearchFilter.handleFilterInput);
+                        element.addEventListener('change', SearchFilter.handleFilterInput);
+                    }
+                });
+                
+                filterSelects.forEach(id => {
+                    const element = document.getElementById(id);
+                    if (element) {
+                        element.removeEventListener('change', SearchFilter.handleFilterInput);
+                        element.addEventListener('change', SearchFilter.handleFilterInput);
+                    }
+                });
+            },
+
+            handleFilterInput: function() {
+                clearTimeout(window.filterTimeout);
+                window.filterTimeout = setTimeout(SearchFilter.performSearch, 300);
+            },
+
+            handleSearchInput: function() {
+                clearTimeout(window.searchTimeout);
+                window.searchTimeout = setTimeout(SearchFilter.performSearch, 200);
+            },
+
+            handleSearchKeyup: function(event) {
+                if (event.key === 'Escape') {
+                    SearchFilter.clearSearch();
+                }
+            }
+        };
+
+        // ===== SORT MODULE =====
+        const SortManager = {
+            sortTable: function(columnIndex, dataType) {
+                // Use filtered data if available, otherwise use all results
+                const dataToSort = DataStore.filteredDisplayData.length > 0 ? 
+                    DataStore.filteredDisplayData : DataStore.allResultsData;
+                
+                if (!dataToSort || dataToSort.length === 0) return;
+                
+                const table = document.getElementById('resultsTable');
+                
+                // Determine sort direction
+                let direction = 'asc';
+                if (DataStore.currentSort.column === columnIndex && DataStore.currentSort.direction === 'asc') {
+                    direction = 'desc';
+                }
+                
+                // Clear previous sort indicators
+                table.querySelectorAll('th').forEach(th => {
+                    th.classList.remove('sort-asc', 'sort-desc');
+                });
+                
+                // Add sort indicator to current column
+                const currentHeader = table.querySelectorAll('th')[columnIndex];
+                currentHeader.classList.add(direction === 'asc' ? 'sort-asc' : 'sort-desc');
+                
+                // Sort the data array
+                const sortedData = [...dataToSort].sort((a, b) => {
+                    let aVal, bVal;
+                    
+                    // Get values based on column index
+                    switch(columnIndex) {
+                        case 1: aVal = a.customLabel; bVal = b.customLabel; break;
+                        case 2: aVal = a.itemTitle; bVal = b.itemTitle; break;
+                        case 3: aVal = a.weekByWeekDisplay; bVal = b.weekByWeekDisplay; break;
+                        case 4: aVal = a.totalSales; bVal = b.totalSales; break;
+                        case 5: aVal = a.salesVelocity; bVal = b.salesVelocity; break;
+                        case 6: aVal = a.recentWoW; bVal = b.recentWoW; break;
+                        case 7: aVal = a.totalRevenue; bVal = b.totalRevenue; break;
+                        case 8: aVal = a.overallTrend; bVal = b.overallTrend; break;
+                        default: aVal = ''; bVal = '';
+                    }
+                    
+                    // Handle different data types
+                    switch(dataType) {
+                        case 'number':
+                            aVal = parseFloat(aVal) || 0;
+                            bVal = parseFloat(bVal) || 0;
+                            break;
+                        case 'currency':
+                            aVal = parseFloat(aVal) || 0;
+                            bVal = parseFloat(bVal) || 0;
+                            break;
+                        case 'string':
+                        default:
+                            aVal = (aVal || '').toString().toLowerCase();
+                            bVal = (bVal || '').toString().toLowerCase();
+                            break;
+                    }
+                    
+                    let comparison = 0;
+                    if (aVal > bVal) {
+                        comparison = 1;
+                    } else if (aVal < bVal) {
+                        comparison = -1;
+                    }
+                    
+                    return direction === 'desc' ? comparison * -1 : comparison;
+                });
+                
+                // Update current sort state
+                DataStore.currentSort = { column: columnIndex, direction: direction };
+                
+                // Re-render the table with sorted data
+                ResultsDisplay.displaySortedResults(sortedData);
+            },
+
+            attachSortListeners: function() {
+                const headers = document.querySelectorAll('#resultsTable th.sortable');
+                headers.forEach(header => {
+                    // Remove any existing listeners first
+                    header.replaceWith(header.cloneNode(true));
+                });
+                
+                // Re-query after replacing to get fresh elements
+                const freshHeaders = document.querySelectorAll('#resultsTable th.sortable');
+                freshHeaders.forEach(header => {
+                    header.addEventListener('click', function() {
+                        const columnIndex = parseInt(this.getAttribute('data-column'));
+                        const dataType = this.getAttribute('data-type');
+                        SortManager.sortTable(columnIndex, dataType);
+                    });
+                });
+            }
+        };
+
+        // ===== RESULTS DISPLAY MODULE =====
+        const ResultsDisplay = {
+            displayManualResults: function(results, recentStart, recentEnd, previousStart, previousEnd) {
+                console.log('displayManualResults called with', results.length, 'results');
+                
+                const tbody = document.getElementById('resultsBody');
+                const summaryInfo = document.getElementById('summaryInfo');
+                const tableHeader = document.getElementById('tableHeader');
+                
+                // Set up headers for manual analysis
+                tableHeader.innerHTML = `
+                    <th>Item Number</th>
+                    <th class="sortable" data-column="1" data-type="string">Custom Label</th>
+                    <th class="sortable" data-column="2" data-type="string">Item Title</th>
+                    <th class="sortable" data-column="3" data-type="number">Recent Sales</th>
+                    <th class="sortable" data-column="4" data-type="number">Previous Sales</th>
+                    <th class="sortable" data-column="5" data-type="number">Change</th>
+                    <th class="sortable" data-column="6" data-type="number">Change %</th>
+                    <th class="sortable" data-column="7" data-type="currency">Recent Revenue</th>
+                    <th class="sortable" data-column="8" data-type="currency">Previous Revenue</th>
+                `;
+                
+                DataStore.allResultsData = results.map(item => ({
+                    ...item,
+                    itemNumber: item.itemNumber,
+                    customLabel: item.customLabel,
+                    itemTitle: item.itemTitle
+                }));
+                
+                // Initialize filtered display data
+                DataStore.filteredDisplayData = [...DataStore.allResultsData];
+                
+                summaryInfo.innerHTML = `
+                    <p><strong>${results.length}</strong> items found matching your criteria</p>
+                    <p>Recent Period: ${Utils.formatDate(recentStart)} to ${Utils.formatDate(recentEnd)}</p>
+                    <p>Previous Period: ${Utils.formatDate(previousStart)} to ${Utils.formatDate(previousEnd)}</p>
+                `;
+                
+                if (results.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="9" style="text-align: center; padding: 20px;">No results found. Try adjusting your criteria.</td></tr>';
+                } else {
+                    tbody.innerHTML = results.map(item => `
+                        <tr>
+                            <td>${item.itemNumber}</td>
+                            <td>${item.customLabel}</td>
+                            <td title="${item.itemTitle}">${Utils.truncateText(item.itemTitle, 40)}</td>
+                            <td>${item.recentSales}</td>
+                            <td>${item.previousSales}</td>
+                            <td style="color: ${item.change >= 0 ? 'green' : 'red'}">${item.change >= 0 ? '+' : ''}${item.change}</td>
+                            <td style="color: ${item.changePercent >= 0 ? 'green' : 'red'}">${item.changePercent >= 0 ? '+' : ''}${item.changePercent.toFixed(1)}%</td>
+                            <td>${item.recentRevenue.toFixed(2)}</td>
+                            <td>${item.previousRevenue.toFixed(2)}</td>
+                        </tr>
+                    `).join('');
+                }
+                
+                document.getElementById('resultsSection').classList.remove('hidden');
+                SortManager.attachSortListeners();
+                SearchFilter.setupEventListeners();
+                
+                // Set initial results count
+                const resultsCountText = document.getElementById('resultsCountText');
+                if (resultsCountText) {
+                    resultsCountText.textContent = `Showing all ${results.length} items`;
+                }
+                
+                // Don't immediately filter - let the initial display stand
+            },
+
+            displayTrendResults: function(results, totalPeriods, periods) {
+                const tbody = document.getElementById('resultsBody');
+                const summaryInfo = document.getElementById('summaryInfo');
+                const tableHeader = document.getElementById('tableHeader');
+                
+                // Set up headers for trend analysis
+                tableHeader.innerHTML = `
+                    <th>Item Number</th>
+                    <th class="sortable" data-column="1" data-type="string">Custom Label</th>
+                    <th class="sortable" data-column="2" data-type="string">Item Title</th>
+                    <th class="sortable" data-column="3" data-type="string">Week-by-Week Sales</th>
+                    <th class="sortable" data-column="4" data-type="number">Total Units</th>
+                    <th class="sortable" data-column="5" data-type="number">Sales Velocity<br><small>Units/week</small></th>
+                    <th class="sortable" data-column="6" data-type="number">Avg WoW Trend<br><small>All weekly changes</small></th>
+                    <th class="sortable" data-column="7" data-type="currency">Total Revenue</th>
+                    <th class="sortable" data-column="8" data-type="string">Sales Pattern<br><small>Status & Action</small></th>
+                `;
+                
+                // Store all results for search functionality
+                DataStore.allResultsData = results.map(item => ({
+                    ...item,
+                    itemNumber: item.itemNumber,
+                    customLabel: item.customLabel,
+                    itemTitle: item.itemTitle
+                }));
+                
+                // Initialize filtered display data
+                DataStore.filteredDisplayData = [...DataStore.allResultsData];
+                
+                // Count items by simplified categories
+                const growingCount = results.filter(r => r.overallTrend.includes('Growing')).length;
+                const steadyCount = results.filter(r => r.overallTrend.includes('Steady') || r.overallTrend.includes('New')).length;
+                const decliningCount = results.filter(r => r.overallTrend.includes('Declining')).length;
+                const volatileCount = results.filter(r => r.overallTrend.includes('Volatile')).length;
+                const deadCount = results.filter(r => r.overallTrend.includes('Dead')).length;
+                
+                // Show period breakdown with interactive selection
+                let periodBreakdown = '';
+                if (periods && periods.length > 0) {
+                    const selectedCount = periods.filter(p => p.selected !== false).length;
+                    periodBreakdown = ResultsDisplay.createPeriodBreakdown(periods, selectedCount);
+                }
+                
+                summaryInfo.innerHTML = `
+                    <p><strong>${results.length}</strong> items analyzed across <strong>${totalPeriods}</strong> weekly periods</p>
+                    <div style="margin: 15px 0; line-height: 2; font-size: 16px;">
+                        ${growingCount > 0 ? `🚀 <strong style="color: darkgreen;">${growingCount} Growing</strong> | ` : ''}
+                        ${steadyCount > 0 ? `⭐ <strong style="color: blue;">${steadyCount} Steady</strong> | ` : ''}
+                        ${decliningCount > 0 ? `📉 <strong style="color: red;">${decliningCount} Declining</strong> | ` : ''}
+                        ${volatileCount > 0 ? `🎢 <strong style="color: purple;">${volatileCount} Volatile</strong> | ` : ''}
+                        ${deadCount > 0 ? `💀 <strong style="color: darkred;">${deadCount} Dead</strong>` : ''}
+                    </div>
+                    <div style="background: #e8f0ff; padding: 15px; border-radius: 8px; margin: 15px 0; border-left: 4px solid #667eea;">
+                        <h4 style="margin-bottom: 10px; color: #667eea;">📊 Sales Pattern Guide:</h4>
+                        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 15px; font-size: 14px;">
+                            <div>
+                                <strong style="color: darkgreen;">🚀 Growing:</strong> Strong upward sales trend<br>
+                                <span style="margin-left: 20px; color: #666;">→ Stock up immediately, ride the wave!</span>
+                            </div>
+                            <div>
+                                <strong style="color: blue;">⭐ Steady:</strong> Consistent, reliable performance<br>
+                                <span style="margin-left: 20px; color: #666;">→ Maintain current stock levels</span>
+                            </div>
+                            <div>
+                                <strong style="color: red;">📉 Declining:</strong> Clear downward trend<br>
+                                <span style="margin-left: 20px; color: #666;">→ Needs immediate attention!</span>
+                            </div>
+                            <div>
+                                <strong style="color: purple;">🎢 Volatile:</strong> Unpredictable swings<br>
+                                <span style="margin-left: 20px; color: #666;">→ Monitor closely, hard to predict</span>
+                            </div>
+                            <div>
+                                <strong style="color: darkred;">💀 Dead:</strong> No recent sales activity<br>
+                                <span style="margin-left: 20px; color: #666;">→ Consider discontinuing</span>
+                            </div>
+                        </div>
+                    </div>
+                    ${periodBreakdown}
+                `;
+                
+                if (results.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="9" style="text-align: center; padding: 20px;">No items found matching your criteria.</td></tr>';
+                } else {
+                    tbody.innerHTML = results.map(item => `
+                        <tr>
+                            <td>${item.itemNumber}</td>
+                            <td>${item.customLabel}</td>
+                            <td title="${item.itemTitle}">${Utils.truncateText(item.itemTitle, 40)}</td>
+                            <td style="font-family: monospace; font-size: 13px;">${item.weekByWeekDisplay}</td>
+                            <td style="font-weight: bold;">${item.totalSales}</td>
+                            <td style="font-weight: bold; color: #2563eb;">${(item.salesVelocity || 0).toFixed(1)}</td>
+                            <td style="font-weight: bold; color: ${(item.recentWoW || 0) >= 0 ? 'green' : 'red'};">${(item.recentWoW || 0) >= 0 ? '+' : ''}${(item.recentWoW || 0).toFixed(1)}%</td>
+                            <td style="font-weight: bold;">${(item.totalRevenue || 0).toFixed(2)}</td>
+                            <td>
+                                <div style="font-weight: bold; color: ${item.trendColor || 'gray'}; font-size: 14px;">
+                                    ${item.overallTrend || 'Unknown'}
+                                    ${item.confidence ? `<span style="font-size: 10px; background: ${item.confidence === 'High' ? '#28a745' : item.confidence === 'Medium' ? '#ffc107' : '#6c757d'}; color: white; padding: 1px 4px; border-radius: 2px; margin-left: 4px;">${item.confidence}</span>` : ''}
+                                </div>
+                                <div style="font-size: 11px; color: #666; margin-top: 2px;">${item.trendMessage || ''}</div>
+                                <div style="font-size: 11px; color: #0066cc; font-style: italic; margin-top: 2px;">→ ${item.trendAction || ''}</div>
+                            </td>
+                        </tr>
+                    `).join('');
+                }
+                
+                document.getElementById('resultsSection').classList.remove('hidden');
+                SortManager.attachSortListeners();
+                SearchFilter.setupEventListeners();
+                
+                // Set initial results count
+                const resultsCountText = document.getElementById('resultsCountText');
+                if (resultsCountText) {
+                    resultsCountText.textContent = `Showing all ${results.length} items`;
+                }
+            },
+
+            createPeriodBreakdown: function(periods, selectedCount) {
+                return `
+                    <div style="background: #f8f9fa; padding: 15px; border-radius: 8px; margin: 15px 0;">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+                            <h4 style="margin: 0; color: #667eea;">📅 Select Analysis Periods:</h4>
+                            <div style="display: flex; gap: 10px; align-items: center;">
+                                <span id="period-counter" style="font-size: 14px; color: #666; font-weight: bold;">${selectedCount} of ${periods.length} periods selected</span>
+                                <button class="btn" style="font-size: 12px; padding: 6px 12px;" onclick="PeriodManager.selectAllPeriods()">Select All</button>
+                                <button class="btn" style="font-size: 12px; padding: 6px 12px;" onclick="PeriodManager.deselectAllPeriods()">Deselect All</button>
+                                <button class="btn" style="font-size: 12px; padding: 6px 12px;" onclick="PeriodManager.selectRecentPeriods()">Recent 4</button>
+                                <button class="btn" style="font-size: 12px; padding: 6px 12px;" onclick="PeriodManager.selectCompletePeriods()">Complete Only</button>
+                                <button class="btn" style="font-size: 12px; padding: 6px 12px; background: #28a745;" onclick="PeriodManager.rerunAnalysisWithSelection()">🔄 Update Analysis</button>
+                            </div>
+                        </div>
+                        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 10px; max-height: 300px; overflow-y: auto;">
+                            ${periods.map((period, index) => {
+                                const isSelected = period.selected !== false;
+                                const borderColor = isSelected ? (period.isComplete ? '#28a745' : '#ffc107') : '#dee2e6';
+                                const backgroundColor = isSelected ? 'white' : '#f8f9fa';
+                                const opacity = isSelected ? '1' : '0.6';
+                                
+                                return `
+                                <div id="period-card-${index}" style="background: ${backgroundColor}; padding: 12px; border-radius: 4px; border: 2px solid ${borderColor}; font-size: 12px; cursor: pointer; opacity: ${opacity}; transition: all 0.2s ease; position: relative;" 
+                                     onclick="PeriodManager.togglePeriodSelection(${index})" 
+                                     onmouseover="this.style.transform='scale(1.02)'" 
+                                     onmouseout="this.style.transform='scale(1)'">
+                                    <div style="display: flex; align-items: center; gap: 8px;">
+                                        <input type="checkbox" id="period-checkbox-${index}" ${isSelected ? 'checked' : ''} style="pointer-events: none;">
+                                        <strong>Week ${index + 1}</strong>
+                                    </div>
+                                    <div style="color: #666; margin-top: 4px;">${Utils.formatDate(period.start)} - ${Utils.formatDate(period.end)}</div>
+                                    <div style="margin-top: 4px;">
+                                        ${!period.isComplete ? '<span style="color: #e74c3c; font-weight: bold;">⚠️ Incomplete</span>' : '<span style="color: #28a745;">✓ Complete</span>'}
+                                    </div>
+                                </div>
+                                `;
+                            }).join('')}
+                        </div>
+                        <div style="margin-top: 15px; padding: 10px; background: #e3f2fd; border-radius: 4px; font-size: 13px; color: #1976d2;">
+                            <strong>💡 Tip:</strong> Select specific weeks to compare. Minimum 2 periods required. Deselect incomplete or outlier weeks for more accurate trends.
+                        </div>
+                    </div>
+                `;
+            },
+
+            displayFilteredResults: function(results) {
+                const tbody = document.getElementById('resultsBody');
+                
+                // Store filtered data for sorting
+                DataStore.filteredDisplayData = [...results];
+                
+                if (results.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="9" style="text-align: center; padding: 20px;">No items match your search.</td></tr>';
+                    return;
+                }
+                
+                if (DataStore.currentAnalysisType === 'auto') {
+                    tbody.innerHTML = results.map(item => `
+                        <tr>
+                            <td>${item.itemNumber || 'N/A'}</td>
+                            <td>${item.customLabel || ''}</td>
+                            <td title="${item.itemTitle || ''}">${Utils.truncateText(item.itemTitle || '', 40)}</td>
+                            <td style="font-family: monospace; font-size: 13px;">${item.weekByWeekDisplay || 'No data'}</td>
+                            <td style="font-weight: bold;">${item.totalSales || 0}</td>
+                            <td style="font-weight: bold; color: #2563eb;">${(item.salesVelocity || 0).toFixed(1)}</td>
+                            <td style="font-weight: bold; color: ${(item.recentWoW || 0) >= 0 ? 'green' : 'red'};">${(item.recentWoW || 0) >= 0 ? '+' : ''}${(item.recentWoW || 0).toFixed(1)}%</td>
+                            <td style="font-weight: bold;">${(item.totalRevenue || 0).toFixed(2)}</td>
+                            <td>
+                                <div style="font-weight: bold; color: ${item.trendColor || 'gray'}; font-size: 14px;">
+                                    ${item.overallTrend || 'Unknown'}
+                                    ${item.confidence ? `<span style="font-size: 10px; background: ${item.confidence === 'High' ? '#28a745' : item.confidence === 'Medium' ? '#ffc107' : '#6c757d'}; color: white; padding: 1px 4px; border-radius: 2px; margin-left: 4px;">${item.confidence}</span>` : ''}
+                                </div>
+                                <div style="font-size: 11px; color: #666; margin-top: 2px;">${item.trendMessage || ''}</div>
+                                <div style="font-size: 11px; color: #0066cc; font-style: italic; margin-top: 2px;">→ ${item.trendAction || ''}</div>
+                            </td>
+                        </tr>
+                    `).join('');
+                } else {
+                    tbody.innerHTML = results.map(item => `
+                        <tr>
+                            <td>${item.itemNumber}</td>
+                            <td>${item.customLabel}</td>
+                            <td title="${item.itemTitle}">${Utils.truncateText(item.itemTitle, 40)}</td>
+                            <td>${item.recentSales}</td>
+                            <td>${item.previousSales}</td>
+                            <td style="color: ${item.change >= 0 ? 'green' : 'red'}">${item.change >= 0 ? '+' : ''}${item.change}</td>
+                            <td style="color: ${item.changePercent >= 0 ? 'green' : 'red'}">${item.changePercent >= 0 ? '+' : ''}${item.changePercent.toFixed(1)}%</td>
+                            <td>${item.recentRevenue.toFixed(2)}</td>
+                            <td>${item.previousRevenue.toFixed(2)}</td>
+                        </tr>
+                    `).join('');
+                }
+                
+                SortManager.attachSortListeners();
+            },
+
+            displaySortedResults: function(sortedData) {
+                const tbody = document.getElementById('resultsBody');
+                
+                if (DataStore.currentAnalysisType === 'auto') {
+                    tbody.innerHTML = sortedData.map(item => `
+                        <tr>
+                            <td>${item.itemNumber || 'N/A'}</td>
+                            <td>${item.customLabel || ''}</td>
+                            <td title="${item.itemTitle || ''}">${Utils.truncateText(item.itemTitle || '', 40)}</td>
+                            <td style="font-family: monospace; font-size: 13px;">${item.weekByWeekDisplay || 'No data'}</td>
+                            <td style="font-weight: bold;">${item.totalSales || 0}</td>
+                            <td style="font-weight: bold; color: #2563eb;">${(item.salesVelocity || 0).toFixed(1)}</td>
+                            <td style="font-weight: bold; color: ${(item.recentWoW || 0) >= 0 ? 'green' : 'red'};">${(item.recentWoW || 0) >= 0 ? '+' : ''}${(item.recentWoW || 0).toFixed(1)}%</td>
+                            <td style="font-weight: bold;">${(item.totalRevenue || 0).toFixed(2)}</td>
+                            <td>
+                                <div style="font-weight: bold; color: ${item.trendColor || 'gray'}; font-size: 14px;">${item.overallTrend || 'Unknown'}</div>
+                                <div style="font-size: 11px; color: #666; margin-top: 2px;">${item.trendMessage || ''}</div>
+                                <div style="font-size: 11px; color: #0066cc; font-style: italic; margin-top: 2px;">→ ${item.trendAction || ''}</div>
+                            </td>
+                        </tr>
+                    `).join('');
+                } else {
+                    tbody.innerHTML = sortedData.map(item => `
+                        <tr>
+                            <td>${item.itemNumber}</td>
+                            <td>${item.customLabel}</td>
+                            <td title="${item.itemTitle}">${Utils.truncateText(item.itemTitle, 40)}</td>
+                            <td>${item.recentSales}</td>
+                            <td>${item.previousSales}</td>
+                            <td style="color: ${item.change >= 0 ? 'green' : 'red'}">${item.change >= 0 ? '+' : ''}${item.change}</td>
+                            <td style="color: ${item.changePercent >= 0 ? 'green' : 'red'}">${item.changePercent >= 0 ? '+' : ''}${item.changePercent.toFixed(1)}%</td>
+                            <td>${item.recentRevenue.toFixed(2)}</td>
+                            <td>${item.previousRevenue.toFixed(2)}</td>
+                        </tr>
+                    `).join('');
+                }
+                
+                // Re-attach sort listeners
+                SortManager.attachSortListeners();
+            }
+        };
+
+        // ===== FILE HANDLER MODULE =====
+        const FileHandler = {
+            handleFile: function(event) {
+                const file = event.target.files[0];
+                if (!file) return;
+                
+                Utils.showStatus('Loading file...', 'info');
+                
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    DataParser.parseCSV(e.target.result);
+                };
+                reader.readAsText(file);
+            }
+        };
+
+        // Initialize app when DOM is loaded
+        document.addEventListener('DOMContentLoaded', function() {
+            // File upload handling
+            document.getElementById('fileInput').addEventListener('change', FileHandler.handleFile);
+            
+            // Initialize search functionality
+            SearchFilter.setupEventListeners();
+        });
+
+        // Make functions globally accessible for onclick handlers
+        window.SearchFilter = SearchFilter;
+        window.PeriodManager = PeriodManager;
+        window.SortManager = SortManager;
+    </script>
+</body>
+</html>
